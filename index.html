@@ -2,221 +2,223 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Turtle Clicker: Eternal Deep</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Turtle Clicker v72.0 - Mega Expansion</title>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
     <style>
-        :root {
-            --primary: #005f73; --secondary: #0a9396; --dark: #001219;
-            --accent: #ee9b00; --prestige: #9b5de5; --glass: rgba(255, 255, 255, 0.1);
-            --sun: #ffb703; --moon: #8ecae6; --wisdom: #94d2bd;
-        }
-        body { margin:0; font-family: 'Segoe UI', sans-serif; background: radial-gradient(circle at center, var(--primary), var(--dark)); color: white; min-height: 100vh; user-select: none; overflow-x: hidden; }
-        .tabs { display: flex; background: rgba(0, 18, 25, 0.95); position: sticky; top: 0; z-index: 100; border-bottom: 2px solid var(--secondary); flex-wrap: wrap; }
-        .tabs button { flex: 1; padding: 15px; border: none; background: transparent; color: #94d2bd; font-weight: bold; cursor: pointer; transition: 0.3s; font-size: 12px; text-transform: uppercase; min-width: 100px; }
-        .tabs button.active-tab { color: white; background: var(--glass); border-bottom: 4px solid var(--accent); }
-        .page { display: none; padding: 20px; max-width: 1200px; margin: auto; animation: fadeIn 0.4s ease; }
+        :root { --primary: #0ea5e9; --dark: #020617; --prestige: #a855f7; --surface: #0f172a; --xp-bar: #10b981; --warn: #ef4444; --gold: #fbbf24; }
+        * { touch-action: manipulation; -webkit-user-select: none; box-sizing: border-box; }
+        body { margin:0; font-family: 'Segoe UI', sans-serif; background: var(--dark); color: white; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+        
+        .header { background: #000; padding: 12px; display: flex; justify-content: space-around; border-bottom: 2px solid #1e293b; flex-shrink: 0; }
+        .stat label { display: block; font-size: 9px; color: #64748b; text-transform: uppercase; font-weight: bold; }
+        .stat span { font-size: 16px; font-weight: 900; color: var(--primary); }
+        .xp-container { background: #1e293b; height: 4px; width: 100%; flex-shrink: 0; }
+        .xp-fill { background: var(--xp-bar); height: 100%; width: 0%; transition: width 0.4s; }
+
+        .tabs { display: flex; background: #0f172a; border-bottom: 1px solid #334155; flex-shrink: 0; overflow-x: auto; }
+        .tabs button { flex: 1; padding: 12px; border: none; background: transparent; color: #94a3b8; font-weight: bold; font-size: 10px; text-transform: uppercase; cursor: pointer; border-bottom: 3px solid transparent; white-space: nowrap; }
+        .tabs button.active-tab { color: white; border-bottom: 3px solid var(--primary); background: rgba(255,255,255,0.05); }
+
+        .page { display: none; padding: 15px; flex-grow: 1; overflow-y: auto; text-align: center; width: 100%; max-width: 650px; margin: 0 auto; }
         .active { display: block; }
-        .center { text-align: center; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-        .top-stats { background: rgba(0,0,0,0.5); padding: 20px; border-radius: 20px; margin-bottom: 20px; border-bottom: 4px solid var(--accent); }
-        .turtle-main { font-size: 100px; cursor: pointer; transition: transform 0.1s; display: inline-block; margin: 20px; filter: drop-shadow(0 0 20px var(--secondary)); }
-        .turtle-main:active { transform: scale(0.9); }
-        .container { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 15px; }
-        .card { background: var(--glass); padding: 15px; border-radius: 12px; border: 1px solid rgba(10, 147, 150, 0.3); position: relative; overflow: hidden; }
-        .tech-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; }
-        .tech-col { display: flex; flex-direction: column; gap: 10px; background: rgba(0,0,0,0.2); padding: 15px; border-radius: 15px; }
-        .node-card { cursor: pointer; border-left: 4px solid transparent; background: var(--glass); padding: 12px; border-radius: 8px; font-size: 14px; position: relative; border: 1px solid rgba(255,255,255,0.05); }
-        .node-c { border-left-color: var(--sun); } .node-e { border-left-color: var(--moon); } .node-k { border-left-color: var(--wisdom); }
-        .bought { background: var(--accent) !important; color: var(--dark) !important; font-weight: bold; border-color: white !important; }
-        .lock-box { display: none; position: absolute; inset: 0; background: rgba(0,0,0,0.9); color: #ff6b6b; font-weight: bold; text-align: center; align-items: center; justify-content: center; z-index: 10; flex-direction: column; padding: 10px; font-size: 13px; }
-        .locked-card .lock-box { display: flex; }
-        button { width: 100%; padding: 10px; margin-top: 8px; border-radius: 6px; border: none; background: var(--accent); font-weight: bold; cursor: pointer; color: var(--dark); }
-        button:disabled { background: #333; color: #666; cursor: not-allowed; }
-        #xp-bar-container { width: 240px; height: 10px; background: #111; margin: 10px auto; border-radius: 5px; }
-        #xp-bar { height: 100%; background: var(--wisdom); width: 0%; border-radius: 5px; transition: 0.2s; }
+
+        .card { background: var(--surface); padding: 10px; border-radius: 10px; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; border: 1px solid #1e293b; }
+        .buy-btn { background: #fff; color: #000; border: none; padding: 8px 12px; border-radius: 6px; font-weight: 900; font-size: 10px; cursor: pointer; min-width: 90px; }
+        .buy-btn:disabled { background: #1e293b; color: #444; }
+        
+        #chat-box { background: #000; border-radius: 10px; height: 150px; overflow-y: auto; padding: 10px; text-align: left; border: 1px solid #1e293b; margin-bottom: 10px; font-size: 12px; }
+        .msg { margin-bottom: 6px; border-bottom: 1px solid #111; padding-bottom: 2px; }
+        .msg b { color: var(--primary); }
+
+        .rank-item { display: flex; justify-content: space-between; padding: 8px; border-bottom: 1px solid #1e293b; font-size: 12px; }
+        .my-rank { border: 1px solid var(--primary); background: rgba(14, 165, 233, 0.1); border-radius: 6px; }
     </style>
 </head>
 <body>
 
+<div class="header">
+    <div class="stat"><label>Credits</label><span id="money">0</span></div>
+    <div class="stat"><label>Souls</label><span id="souls" style="color:var(--prestige)">0</span></div>
+    <div class="stat"><label>Rank</label><span id="lvl">1</span></div>
+</div>
+<div class="xp-container"><div id="xp-fill" class="xp-fill"></div></div>
+
 <div class="tabs">
-    <button id="tab-game" class="active-tab" onclick="tab('game')">🏠 Abyss</button>
-    <button id="tab-army" onclick="tab('army')">🐢 Squad</button>
-    <button id="tab-shop" onclick="tab('shop')">🛒 Market</button>
-    <button id="tab-tree" onclick="tab('tree')">🧬 Tech</button>
-    <button id="tab-soul-shop" style="color:var(--prestige)" onclick="tab('soul-shop')">👻 Forge</button>
-    <button id="tab-ascend-tab" onclick="tab('ascend-tab')">✨ Transcend</button>
+    <button onclick="tab('home')" id="t-home" class="active-tab">Home</button>
+    <button onclick="tab('shop')" id="t-shop">Industry</button>
+    <button onclick="tab('soul')" id="t-soul">Soul Shop</button>
+    <button onclick="tab('comm')" id="t-comm">Players</button>
+    <button onclick="tab('sys')" id="t-sys">System</button>
 </div>
 
-<div id="game" class="page active center">
-    <div class="top-stats">
-        <h1>🐢 <span id="money">0</span></h1>
-        <p>Level <span id="lvl">1</span> | Souls: <span id="souls">0</span></p>
-        <div id="xp-bar-container"><div id="xp-bar"></div></div>
-    </div>
-    <div class="turtle-main" onclick="clickTurtle()">🐢</div>
+<div id="home" class="page active">
+    <div style="font-size: 100px; cursor: pointer; margin: 20px 0;" onclick="clickTurtle()">🐢</div>
+    <h2 id="cps-info" style="margin:0; color:var(--primary)">$0/s</h2>
+    <p id="tax-display" style="font-size:10px; color:var(--warn); font-weight:bold;">Tax: 0%</p>
 </div>
 
-<div id="army" class="page"><div id="army-container" class="container"></div></div>
-<div id="shop" class="page"><div id="shop-container" class="container"></div></div>
-<div id="tree" class="page">
-    <div class="tech-grid">
-        <div class="tech-col" id="col-c"><h3>Aggression</h3></div>
-        <div class="tech-col" id="col-e"><h3>Prosperity</h3></div>
-        <div class="tech-col" id="col-k"><h3>Insight</h3></div>
+<div id="shop" class="page">
+    <div id="shop-items"></div>
+</div>
+
+<div id="soul" class="page">
+    <div style="border: 1px solid var(--prestige); padding:10px; border-radius:10px; margin-bottom:15px; background: rgba(168, 85, 247, 0.05);">
+        <h4 id="target-lvl-text" style="color:var(--prestige); margin:0">Ascension Goal</h4>
+        <div id="asc-action"></div>
     </div>
+    <div id="soul-items"></div>
 </div>
-<div id="soul-shop" class="page center">
-    <h3 style="color:var(--prestige)">Divine Souls: <span id="soul-shop-balance">0</span></h3>
-    <div id="soul-shop-container" class="container"></div>
+
+<div id="comm" class="page">
+    <div id="chat-box">Loading...</div>
+    <div style="display:flex; gap:5px; margin-bottom:15px;">
+        <input type="text" id="chat-in" placeholder="Talk..." style="flex:1; background:#0f172a; border:1px solid #334155; color:white; padding:10px; border-radius:5px;">
+        <button class="buy-btn" onclick="sendMessage()">Send</button>
+    </div>
+    <h4 style="color:var(--gold); text-align:left; margin:10px 0;">🏆 Top Turtles</h4>
+    <div id="leaderboard" style="text-align:left;">Connecting...</div>
 </div>
-<div id="ascend-tab" class="page center">
-    <div class="card" style="max-width: 400px; margin: auto;">
-        <h1 id="pending-souls" style="color: var(--accent);">0</h1>
-        <p id="ascend-msg"></p>
-        <button id="ascend-btn" onclick="ascend()">TRANSCEND</button>
+
+<div id="sys" class="page">
+    <div class="card">
+        <input type="text" id="name-in" placeholder="Rename Device Account..." style="background:transparent; border:none; color:white; flex:1; outline:none;">
+        <button class="buy-btn" onclick="updateIdentity()">Save</button>
+    </div>
+    <div id="patch-content" style="text-align:left; font-size:12px; background:#000; padding:10px; border-radius:8px; border-left:3px solid var(--primary);">Loading notes...</div>
+    <div id="admin-editor" style="display:none; margin-top:10px;">
+        <textarea id="patch-edit-area" style="width:100%; height:60px; background:#111; color:lime; border:1px solid #333;"></textarea>
+        <button class="buy-btn" onclick="savePatchNotes()" style="width:100%; margin-top:5px; background:var(--primary); color:white;">Post Update</button>
+    </div>
+    <div style="margin-top:20px; opacity:0.3">
+        <input type="password" id="pass-in" placeholder="Admin" style="width:60px; font-size:10px;">
+        <button onclick="unlockAdmin()" style="font-size:10px;">Login</button>
     </div>
 </div>
 
 <script>
-const UP_NAMES = ["Beak", "Shell", "Fins", "Breath", "Armor", "Snack", "Boost", "Salt", "Might", "Vision"];
-const INITIAL_STATE = {
-    money: 0, xp: 0, lvl: 1, xpNeed: 100, souls: 0, ascensions: 0, techRowsUnlocked: 1,
-    baseClick: 1, baseAuto: 0, xpMult: 1, nodes: {}, army: {}, upgrades: {},
-    soulUpgrades: { s1: {cost: 5, lvl: 0}, s2: {cost: 10, lvl: 0}, s3: {cost: 25, lvl: 0} }
+const MY_DB = "https://turtleclicker-adb8c-default-rtdb.firebaseio.com"; 
+firebase.initializeApp({ databaseURL: MY_DB });
+const db = firebase.database();
+
+const SAVE_KEY = 'turt_v72_mega';
+let state = JSON.parse(localStorage.getItem(SAVE_KEY)) || {
+    money: 0, lvl: 1, xp: 0, souls: 0, ascCount: 0, upgrades: {}, artifacts: {}, 
+    name: "Turt" + Math.floor(1000 + Math.random() * 9000)
 };
-let state = JSON.parse(JSON.stringify(INITIAL_STATE));
 
-function formatNum(n) {
-    if(n < 1000) return Math.floor(n);
-    let i = Math.floor(Math.log10(n) / 3);
-    return (n / Math.pow(10, i * 3)).toFixed(2) + ["k", "M", "B", "T", "Qa", "Qi"][i-1];
+// --- DATA GENERATORS (40 ITEMS EACH) ---
+const industryNames = ["Algae Tank", "Bubble Factory", "Snail Farm", "Kelp Cutter", "Coral Weaver", "Crab Mine", "Tide Turbine", "Pearl Lab", "Current Mill", "Abyss Pump", "Deep Drill", "Aqua Forge", "Ocean Battery", "Whale Station", "Hydro Hub", "Salt Refinery", "Plankton Press", "Wave Snapper", "Sub Station", "Marine Reactor", "Sunlight Collector", "Trench Tower", "Basalt Baker", "Thermal Vent", "Mantle Tap", "Core Siphon", "Gravity Well", "Void Hook", "Spirit Filter", "Soul Steamer", "Reality Anchor", "Time Dilator", "Light Bender", "Star Shard", "Nebula Net", "Galactic Gate", "Cosmic Coil", "Universe Jar", "Infinity Loop", "Turtle God"];
+const soulNames = ["Shell Wax", "Speed Fin", "Sharp Beak", "Ancient Eye", "Heart Stone", "Jade Scale", "Opal Shell", "Ruby Heart", "Sky Wing", "Deep Lung", "Void Scale", "Ghost Shell", "Star Dust", "Moon Glow", "Sun Ray", "Time Sand", "Gravity Fin", "Aura Mist", "Spirit Bone", "Ego Shard", "Will Power", "Dream Leaf", "Truth Lens", "Fate String", "Logic Gate", "Chaos Orb", "Pure Light", "Dark Matter", "Supernova", "Black Hole", "Wormhole", "Dimensions", "Multiverse", "Omniverse", "Existence", "Beyond", "The End", "The Beginning", "Total Peace", "True Turtle"];
+
+const shopList = industryNames.map((n, i) => ({
+    id: 'i' + i, n: n, 
+    c: Math.floor(50 * Math.pow(2.8, i)), 
+    a: Math.floor(5 * Math.pow(3.1, i)), 
+    rl: i * 2 
+}));
+
+const soulShop = soulNames.map((n, i) => ({
+    id: 'r' + i, n: n, 
+    sc: Math.floor(5 * Math.pow(1.6, i)), 
+    m: 1.5 + (i * 0.5)
+}));
+
+function getSafePath(name) { return name.replace(/[\.\#\$\[\]]/g, "") || "Guest"; }
+
+function save() {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+    let score = (state.souls * 10000000) + state.lvl;
+    db.ref('players/' + getSafePath(state.name)).update({ n: state.name, s: state.souls, l: state.lvl, score: score });
 }
 
-function init() {
-    const armyCont = document.getElementById('army-container');
-    const shopCont = document.getElementById('shop-container');
-    const soulCont = document.getElementById('soul-shop-container');
-
-    for(let i=1; i<=20; i++) {
-        state.army['t'+i] = { cost: 15 * Math.pow(10, i-1), power: Math.pow(8, i-1), count: 0 };
-        armyCont.innerHTML += `<div class="card" id="card-t${i}"><div class="lock-box">🔒 10x Prev</div><b>Unit ${i}</b><br>Owned: <span id="t${i}-qty">0</span><button id="t${i}-btn" onclick="buyArmy('t${i}')"></button></div>`;
-    }
-    for(let i=1; i<=10; i++) {
-        state.upgrades['u'+i] = { lvlReq: i*5, cost: 50*Math.pow(7, i-1), type: i%2==0?'auto':'click', pwr: 10*Math.pow(7, i-1), lvlOwned: 0 };
-        shopCont.innerHTML += `<div class="card" id="card-u${i}"><div class="lock-box">🔒 Level ${i*5}</div><b>${UP_NAMES[i-1]}</b><br>Lv: <span id="u${i}-qty">0</span><button id="u${i}-btn" onclick="buyUpgrade('u${i}')"></button></div>`;
-    }
-    soulCont.innerHTML = `<div class="card"><b>Haste</b><br>Lv: <span id="s1-qty">0</span><button onclick="buySoul('s1')"></button></div>` +
-                         `<div class="card"><b>Memory</b><br>Lv: <span id="s2-qty">0</span><button onclick="buySoul('s2')"></button></div>` +
-                         `<div class="card"><b>Keeper</b><br>Lv: <span id="s3-qty">0</span><button onclick="buySoul('s3')"></button></div>`;
-
-    for(let col of ['c','e','k']) {
-        const p = document.getElementById('col-'+col);
-        for(let i=1; i<=12; i++) {
-            p.innerHTML += `<div class="node-card node-${col}" id="card-${col+i}" onclick="buyTree('${col+i}','${col}',${i})"><div class="lock-box">🔒 Row ${i}</div>Row ${i}<br>$${formatNum(100*Math.pow(10,i-1))}</div>`;
-        }
-    }
-    loadGame();
-    setInterval(tick, 100);
+function updateIdentity() { 
+    let n = document.getElementById('name-in').value.trim(); 
+    if(n && n !== state.name) { 
+        db.ref('players/' + getSafePath(state.name)).remove();
+        state.name = n.substring(0, 15); save(); alert("Saved!"); updateUI();
+    } 
 }
 
-function recalculate() {
-    state.baseClick = 1; state.baseAuto = 0; state.xpMult = 1;
-    // Add Upgrades
-    Object.keys(state.upgrades).forEach(id => {
-        let u = state.upgrades[id];
-        if(u.type == 'click') state.baseClick += (u.lvlOwned * u.pwr);
-        else state.baseAuto += (u.lvlOwned * u.pwr);
-    });
-    // Add Tech
-    Object.keys(state.nodes).forEach(id => {
-        let col = id[0], row = parseInt(id.slice(1));
-        let bonus = (col=='k') ? 0.5 * row : 50 * Math.pow(10, row-1);
-        if(col=='c') state.baseClick += bonus;
-        if(col=='e') state.baseAuto += bonus;
-        if(col=='k') state.xpMult += bonus;
-    });
-}
-
-function buyTree(id, type, row) {
-    let cost = 100 * Math.pow(10, row-1);
-    if(!state.nodes[id] && state.money >= cost && row <= state.techRowsUnlocked) {
-        state.money -= cost; state.nodes[id] = true;
-        recalculate(); updateUI();
-    }
-}
-
-function updateUI() {
-    document.getElementById("money").innerText = formatNum(state.money);
-    document.getElementById("lvl").innerText = state.lvl;
-    document.getElementById("souls").innerText = formatNum(state.souls);
-    document.getElementById("soul-shop-balance").innerText = formatNum(state.souls);
-    document.getElementById("xp-bar").style.width = (state.xp / state.xpNeed * 100) + "%";
-
-    for(let i=1; i<=20; i++) {
-        let locked = (i > 1 && state.army['t'+(i-1)].count < 10);
-        document.getElementById("card-t"+i).classList.toggle("locked-card", locked);
-        if(!locked) {
-            document.getElementById("t"+i+"-qty").innerText = state.army['t'+i].count;
-            document.getElementById("t"+i+"-btn").innerText = "Hire: " + formatNum(state.army['t'+i].cost);
-            document.getElementById("t"+i+"-btn").disabled = state.money < state.army['t'+i].cost;
-        }
-    }
-    for(let i=1; i<=10; i++) {
-        let id = 'u'+i, u = state.upgrades[id];
-        document.getElementById("card-"+id).classList.toggle("locked-card", state.lvl < u.lvlReq);
-        document.getElementById(id+"-qty").innerText = u.lvlOwned;
-        document.getElementById(id+"-btn").innerText = "Buy: " + formatNum(u.cost);
-        document.getElementById(id+"-btn").disabled = state.money < u.cost;
-    }
-    for(let col of ['c','e','k']) {
-        for(let i=1; i<=12; i++) {
-            let id = col+i, card = document.getElementById("card-"+id);
-            card.classList.toggle("locked-card", i > state.techRowsUnlocked);
-            card.classList.toggle("bought", !!state.nodes[id]);
-        }
-    }
-    let req = (state.ascensions + 1) * 10;
-    let earned = Math.floor(Math.sqrt(state.money / 1e6));
-    document.getElementById("pending-souls").innerText = formatNum(earned);
-    document.getElementById("ascend-btn").disabled = (state.lvl < req);
-    document.getElementById("ascend-msg").innerText = (state.lvl < req) ? `Need Level ${req}` : `Ready! Unlock Row ${state.techRowsUnlocked+1}`;
+function getReqXP() { return Math.floor(2000 * Math.pow(state.lvl, 1.8)); }
+function getMult() { 
+    let m = (1 + (state.souls * 0.5));
+    soulShop.forEach(r => { if(state.artifacts[r.id]) m *= r.m; });
+    return m * (1 - Math.min(0.9, state.lvl * 0.01)); 
 }
 
 function clickTurtle() {
-    let p = state.baseClick * (1 + state.souls * 0.01);
-    state.money += p; state.xp += p * state.xpMult;
-    while(state.xp >= state.xpNeed) { state.xp -= state.xpNeed; state.lvl++; state.xpNeed *= 1.4; }
+    let gain = 1 * getMult(); state.money += gain; state.xp += gain;
+    while(state.xp >= getReqXP()) { state.xp -= getReqXP(); state.lvl++; }
     updateUI();
 }
 
-function buyArmy(id) { let u = state.army[id]; if(state.money>=u.cost){state.money-=u.cost; u.count++; u.cost*=1.35; updateUI();} }
-function buyUpgrade(id) { let u = state.upgrades[id]; if(state.money>=u.cost){state.money-=u.cost; u.lvlOwned++; u.cost*=1.7; recalculate(); updateUI();} }
-function buySoul(id) { let u = state.soulUpgrades[id]; if(state.souls>=u.cost){state.souls-=u.cost; u.lvl++; u.cost*=2.5; updateUI();} }
+function updateUI() {
+    document.getElementById('money').innerText = Math.floor(state.money).toLocaleString();
+    document.getElementById('souls').innerText = state.souls.toLocaleString();
+    document.getElementById('lvl').innerText = state.lvl;
+    document.getElementById('xp-fill').style.width = Math.min(100, (state.xp/getReqXP())*100) + "%";
+    document.getElementById('tax-display').innerText = `Wealth Tax: ${Math.floor(Math.min(0.9, state.lvl*0.01)*100)}%`;
 
-function ascend() {
-    let earned = Math.floor(Math.sqrt(state.money / 1e6));
-    let nextRow = Math.min(12, state.techRowsUnlocked + 1), keptSouls = state.souls + earned, keptAsc = state.ascensions + 1, keptSoulShop = state.soulUpgrades;
-    state = JSON.parse(JSON.stringify(INITIAL_STATE));
-    state.souls = keptSouls; state.techRowsUnlocked = nextRow; state.ascensions = keptAsc; state.soulUpgrades = keptSoulShop;
-    if(state.soulUpgrades.s3.lvl > 0) state.money = 1000;
-    localStorage.setItem("turtle_v4", JSON.stringify(state)); location.reload();
+    document.getElementById('shop-items').innerHTML = shopList.map(item => {
+        let cost = Math.floor(item.c * Math.pow(1.5, state.upgrades[item.id] || 0));
+        let locked = state.lvl < item.rl;
+        return `<div class="card"><div><b>${locked?'???':item.n}</b><br><small>+${item.a.toLocaleString()}/s</small></div><button class="buy-btn" onclick="buy('${item.id}', ${cost})" ${locked || state.money < cost ? 'disabled' : ''}>$${cost.toLocaleString()}</button></div>`;
+    }).join('');
+
+    document.getElementById('soul-items').innerHTML = soulShop.map(r => {
+        let owned = state.artifacts[r.id];
+        return `<div class="card" style="border:1px solid var(--prestige)">
+            <div style="text-align:left"><b>${r.n}</b><br><small>x${r.m} Mult</small></div>
+            <button class="buy-btn" onclick="buyRelic('${r.id}', ${r.sc})" ${owned || state.souls < r.sc ? 'disabled' : ''} style="background:var(--prestige); color:white;">${owned ? 'OWNED' : r.sc+' ✨'}</button>
+        </div>`;
+    }).join('');
+
+    let target = 30 + (state.ascCount * 20);
+    document.getElementById('target-lvl-text').innerText = "Ascension Goal: Rank " + target;
+    document.getElementById('asc-action').innerHTML = (state.lvl >= target) ? `<button class="buy-btn" style="width:100%; background:var(--prestige); color:white;" onclick="ascend()">Ascend (+${Math.floor(state.lvl/4)} Souls)</button>` : `<small style="color:var(--warn)">Need Rank ${target}</small>`;
+
+    let auto = 0; shopList.forEach(s => auto += (state.upgrades[s.id] || 0) * s.a);
+    document.getElementById('cps-info').innerText = `$${Math.floor(auto * getMult()).toLocaleString()}/s`;
 }
 
-function tab(id) {
-    document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
-    document.getElementById(id).classList.add("active");
-    document.querySelectorAll(".tabs button").forEach(b => b.classList.remove("active-tab"));
-    document.getElementById("tab-"+id).classList.add("active-tab");
+function buy(id, cost) { if(state.money >= cost) { state.money -= cost; state.upgrades[id] = (state.upgrades[id]||0)+1; save(); updateUI(); } }
+function buyRelic(id, cost) { if(state.souls >= cost) { state.souls -= cost; state.artifacts[id] = true; save(); updateUI(); } }
+function ascend() { state.souls += Math.floor(state.lvl/4); state.ascCount++; state.money=0; state.lvl=1; state.xp=0; state.upgrades={}; save(); updateUI(); tab('home'); }
+function tab(id) { document.querySelectorAll('.page').forEach(p => p.style.display = 'none'); document.getElementById(id).style.display = 'block'; document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active-tab')); document.getElementById('t-'+id).classList.add('active-tab'); }
+
+function sendMessage() {
+    let inp = document.getElementById('chat-in');
+    if(inp.value.trim()) { db.ref('community/chat').push({ n: state.name, m: inp.value.trim(), t: Date.now() }); inp.value = ''; }
 }
-function loadGame() { let d = localStorage.getItem("turtle_v4"); if(d) { state = Object.assign(state, JSON.parse(d)); recalculate(); updateUI(); } }
-function tick() {
-    let mult = (1 + state.souls * 0.01) * (1 + state.soulUpgrades.s1.lvl * 0.25);
-    let auto = state.baseAuto; Object.keys(state.army).forEach(k => auto += state.army[k].count * state.army[k].power);
-    state.money += (auto * mult) / 10;
-    updateUI();
-}
-init();
+
+db.ref('community/chat').limitToLast(12).on('value', snap => {
+    let h = ''; snap.forEach(m => { let d = m.val(); h += `<div class="msg"><b>${d.n}:</b> ${d.m}</div>`; });
+    document.getElementById('chat-box').innerHTML = h;
+});
+
+db.ref('players').on('value', snap => {
+    let plys = []; snap.forEach(p => { let d = p.val(); if(!d.score) d.score = (d.s*10000000)+d.l; plys.push(d); });
+    plys.sort((a, b) => b.score - a.score);
+    document.getElementById('leaderboard').innerHTML = plys.slice(0, 15).map((p, i) => `<div class="rank-item ${p.n === state.name ? 'my-rank' : ''}"><span><b>#${i+1}</b> ${p.n}</span><span>✨ ${(p.s||0).toLocaleString()} | Lvl ${p.l||1}</span></div>`).join('');
+});
+
+db.ref('game_meta/patch_notes').on('value', snap => { document.getElementById('patch-content').innerText = "NOTES: " + (snap.val() || "v72 Live"); });
+function unlockAdmin() { if(document.getElementById('pass-in').value === "Warszawa2014!") document.getElementById('admin-editor').style.display = 'block'; }
+function savePatchNotes() { db.ref('game_meta/patch_notes').set(document.getElementById('patch-edit-area').value); alert("Posted!"); }
+
+setInterval(() => {
+    let auto = 0; shopList.forEach(s => auto += (state.upgrades[s.id] || 0) * s.a);
+    if(auto > 0) {
+        let gain = (auto/10) * getMult(); state.money += gain; state.xp += gain;
+        while(state.xp >= getReqXP()) { state.xp -= getReqXP(); state.lvl++; }
+        updateUI();
+    }
+}, 100);
+
+setInterval(save, 15000); 
+updateUI();
 </script>
 </body>
 </html>
